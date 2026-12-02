@@ -30,3 +30,4 @@ sequenceDiagram
     OP-->>U: 302 /loggedout
     U->>RP: GET /loggedout
     RP-->>U: Pagina logout
+```
