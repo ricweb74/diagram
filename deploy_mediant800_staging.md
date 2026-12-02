@@ -26,7 +26,7 @@ sequenceDiagram
                 alt Modalità plan (predefinita)
                     Script->>FS: Controlla cert.pem, privkey.pem, fullchain.pem e teams.cert
                     Script->>FS: Verifica scadenza, SAN e corrispondenza certificato/chiave
-                    Script-->>Operatore: Stampa lineage e coppie IP/dominio; exit 0
+                    Script-->>Operatore: Stampa lineage e coppie IP/dominio, exit 0
                     Note over Script,API: Nessuna connessione o modifica ai dispositivi
                 else --apply con conferma esplicita
                     Script->>Script: Richiede MEDIANT_STAGING_CONFIRM=I_CONFIRM_MEDIANT_DEPLOY
