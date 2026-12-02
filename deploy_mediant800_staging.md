@@ -21,10 +21,7 @@ sequenceDiagram
             Script-->>Operatore: [SKIP], exit 0
         else Domini presenti
             alt Gruppo template disabilitato
-                Script-->>Operatore: Mostra mappa segnaposto; nessuna API
-                opt Avvio con --apply
-                    Script-->>Operatore: Rifiuta il gruppo template, exit 65
-                end
+                Script-->>Operatore: Mostra mappa in plan (exit 0) oppure rifiuta apply (exit 65)
             else Gruppo attuale Mediant
                 alt Modalità plan (predefinita)
                     Script->>FS: Controlla cert.pem, privkey.pem, fullchain.pem e teams.cert
