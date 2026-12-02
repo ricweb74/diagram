@@ -1,54 +1,31 @@
 ```mermaid
-sequenceDiagram
-    autonumber
-    actor Operatore
-    participant Script as Script staging
-    participant Env as Ambiente Certbot
-    participant FS as File locali
-    participant API as Mediant API
+flowchart TD
+    A([Certbot rinnova con successo una lineage]) --> B[Invoca il deploy-hook senza argomenti]
+    B --> C[Passa RENEWED_LINEAGE e RENEWED_DOMAINS]
+    C --> D{La lineage è configurata esattamente?}
+    D -- No --> S1[SKIP e exit 0]
+    D -- Sì --> E[Seleziona gruppo, domini, IP e contesti TLS]
+    E --> F{Gli array IP e domini sono coerenti?}
+    F -- No --> E1[Errore di configurazione e exit nonzero]
+    F -- Sì --> G{RENEWED_DOMAINS contiene tutti i domini attesi?}
+    G -- No --> S2[SKIP e exit 0]
+    G -- Sì --> H{Il gruppo è attivo?}
+    H -- No --> S3[Gruppo di esempio disabilitato, SKIP senza API]
+    H -- Sì --> I[Verifica cert.pem, privkey.pem, fullchain.pem e teams.cert]
+    I --> J[Controlla scadenza, SAN e corrispondenza certificato/chiave]
+    J --> K{Anteprima manuale richiesta?}
+    K -- Sì --> P[Stampa lineage e mappa IP-dominio, exit 0 senza API]
+    K -- No --> L[MODE deploy automatico]
+    L --> M{Credenziale root-only e CA management presenti e valide?}
+    M -- No --> E2[Errore hook e exit nonzero]
+    M -- Sì --> N[Crea config curl e fullchain temporanei]
+    N --> O[Per ogni IP e contesto TLS invia PUT key, certificate e trustedRoot]
+    O --> Q[Per ogni IP invia POST saveConfiguration]
+    Q --> R{Tutte le richieste curl hanno esito positivo?}
+    R -- No --> E3[set -e interrompe, trap pulisce i temporanei, exit nonzero]
+    R -- Sì --> T[trap pulisce i temporanei, exit 0]
 
-    Operatore->>Script: Avvia senza argomenti (MODE=plan)
-    Script->>Env: Legge RENEWED_LINEAGE e RENEWED_DOMAINS
-
-    alt Lineage vuota o non configurata
-        Script-->>Operatore: [SKIP], exit 0
-    else Lineage riconosciuta
-        Script->>Script: Carica gruppo: domini, IP, contesti TLS
-        Script->>Script: Controlla lunghezza e coerenza degli array
-        Script->>Script: Verifica che RENEWED_DOMAINS includa tutti i domini attesi
-
-        alt Dominio richiesto mancante
-            Script-->>Operatore: [SKIP], exit 0
-        else Domini presenti
-            alt Gruppo template disabilitato
-                Script-->>Operatore: Mostra mappa in plan (exit 0) oppure rifiuta apply (exit 65)
-            else Gruppo attuale Mediant
-                alt Modalità plan (predefinita)
-                    Script->>FS: Controlla cert.pem, privkey.pem, fullchain.pem e teams.cert
-                    Script->>FS: Verifica scadenza, SAN e corrispondenza certificato/chiave
-                    Script-->>Operatore: Stampa lineage e coppie IP/dominio, exit 0
-                    Note over Script,API: Nessuna connessione o modifica ai dispositivi
-                else --apply con conferma esplicita
-                    Script->>Script: Richiede MEDIANT_STAGING_CONFIRM=I_CONFIRM_MEDIANT_DEPLOY
-                    Script->>FS: Verifica i file Certbot e la chiave pubblica corrispondente
-                    Script->>FS: Verifica credenziale root-only e CA del management API
-                    Script->>FS: Crea config curl e fullchain temporanei, permessi 0600
-                    loop Per ogni IP configurato
-                        loop Per ogni contesto TLS
-                            Script->>API: PUT privateKey
-                            API-->>Script: Risposta HTTP
-                            Script->>API: PUT certificate
-                            API-->>Script: Risposta HTTP
-                            Script->>API: PUT trustedRoot
-                            API-->>Script: Risposta HTTP
-                        end
-                        Script->>API: POST saveConfiguration
-                        API-->>Script: Risposta HTTP
-                    end
-                    Script->>FS: Rimuove file temporanei (trap EXIT)
-                    Script-->>Operatore: Esito completato oppure errore curl
-                end
-            end
-        end
-    end
+    classDef whiteNode fill:#ffffff,stroke:#334155,stroke-width:1.5px,color:#111111
+    class A,B,C,D,S1,E,F,E1,G,S2,H,S3,I,J,K,P,L,M,E2,N,O,Q,R,E3,T whiteNode
+    linkStyle default stroke:#334155,stroke-width:1.5px
 ```
