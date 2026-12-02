@@ -39,4 +39,3 @@ sequenceDiagram
     U->>RP: 16. GET https self.unipr.it loggedout
     Note over RP: Attenzione se loggedout e sotto login<br/>verra richiesto un nuovo login
     RP-->>U: 17. Risposta su loggedout
-```
